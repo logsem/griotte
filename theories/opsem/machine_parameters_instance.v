@@ -66,6 +66,18 @@ Local Lemma encode_word_type_correct :
   end.
 Proof. intros w w'. destruct_word w; destruct_word w'; done. Qed.
 
+Local Lemma threshold_ineq_1 : (16 <? ONum) = true.
+Proof.
+  auto.
+Qed.
+
+Local Lemma threshold_ineq_2 : (0 <=? 16) = true.
+Proof.
+  auto.
+Qed.
+
+Definition threshold : OType := finz.FinZ 16 threshold_ineq_1 threshold_ineq_2.
+
 Local Instance machine_parameters_instance : MachineParameters := {|
   decodeInstr := decode_countable Fail;
   encodeInstr := encode_countable;
@@ -92,7 +104,14 @@ Local Instance machine_parameters_instance : MachineParameters := {|
   decode_encode_SealPermPair_inv :=
     decode_encode_countable ((false, false), Local);
 
+  hardwareOTypeThreshold := threshold;
+
   encodeWordType := encode_word_type;
   decodeWordType := decode_word_type;
   encodeWordType_correct := encode_word_type_correct
 |}.
+
+Lemma threshold_bound : (10 <? machine_parameters_instance.threshold).
+Proof.
+  auto.
+Qed.

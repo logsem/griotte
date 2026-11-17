@@ -75,12 +75,19 @@ Section spec_rules.
      }
      destruct r2v as [ | sb | | ]; try inversion Hr2v. clear Hr2v.
 
-     destruct (permit_seal p && withinBounds b e a) eqn:HSA.
+     destruct (permit_seal p && withinBounds b e a &&
+                 withinBounds 0%ot hardwareOTypeThreshold a) eqn:HSA.
      2 : { (* Failure: r2 is either not within bounds or doesnt allow sealing *)
        symmetry in Hstep; inversion Hstep; clear Hstep. subst c σ2.
        apply andb_false_iff in HSA.
-       iFailWP "Hφ" Seal_fail_bounds.
+       destruct HSA as [HSA | HSA].
+       1: apply andb_false_iff in HSA; destruct HSA.
+       all: assert (permit_seal p = false
+                    ∨ withinBounds b e a = false
+                    ∨ withinBounds 0%ot hardwareOTypeThreshold a = false); auto.
+       all: iFailWP "Hφ" Seal_fail_bounds.
      }
+     apply andb_true_iff in HSA; destruct HSA as (HSA & Hwb').
      apply andb_true_iff in HSA; destruct HSA as (Hps & Hwb).
 
      destruct (incrementPC (<[ dst := (WSealed a sb) ]ᵣ> regs)) as  [ regs' |] eqn:Hregs'.

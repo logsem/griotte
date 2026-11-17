@@ -238,8 +238,10 @@ Section opsem.
     wr2 ← (reg φ) !!ᵣ r2;
     match wr1,wr2 with
     | WSealRange p g b e a, WSealable sb =>
-      if permit_seal p && withinBounds b e a then updatePC (update_reg φ dst (WSealed a sb))
-      else None
+        if permit_seal p && withinBounds b e a &&
+             (withinBounds 0%ot hardwareOTypeThreshold a)
+        then updatePC (update_reg φ dst (WSealed a sb))
+        else None
     | _, _ => None
     end
   | UnSeal dst r1 r2 =>

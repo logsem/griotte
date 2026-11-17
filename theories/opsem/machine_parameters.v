@@ -33,6 +33,8 @@ Class MachineParameters := {
     decode_encode_SealPermPair_inv :
     forall pl, decodeSealPermPair (encodeSealPermPair pl) = pl;
 
+    hardwareOTypeThreshold : OType;
+
     encodeWordType : Word -> Z;
     decodeWordType : Z -> Word;
     encodeWordType_correct :

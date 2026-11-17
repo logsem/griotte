@@ -107,7 +107,7 @@ Section fundamental.
       apply elem_of_dom. apply lookup_insert_is_Some'; eauto. }
 
     iIntros "!>" (regs' retv). iDestruct 1 as (HSpec) "[Ha Hmap]".
-    destruct HSpec as [ p0 g0 b0 e0 a0 sb Hr1 Hr2 Hseal Hwb HincrPC | ]; cycle 1.
+    destruct HSpec as [ p0 g0 b0 e0 a0 sb Hr1 Hr2 Hseal Hwb Hwb' HincrPC | ]; cycle 1.
     { ftlr_impl_fail. }
 
     (* The specification run performs the same update *)

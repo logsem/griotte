@@ -1,23 +1,24 @@
 From griotte Require Import machine_parameters assembler.
 From griotte Require Export clear_stack clear_registers.
 
-Class switcherLayout : Type :=
-  mkSwitcherLayout {
-      b_switcher : Addr ;
-      e_switcher : Addr ;
-      a_switcher_call : Addr ;
-      a_switcher_return : Addr ;
-
-      ot_switcher : OType ;
-
-      b_trusted_stack : Addr;
-      e_trusted_stack : Addr;
-    }.
-
 Section Switcher.
   Import Asm_Griotte.
   Context `{MP: MachineParameters}.
   Local Coercion Z.of_nat : nat >-> Z.
+
+  Class switcherLayout : Type :=
+    mkSwitcherLayout {
+        b_switcher : Addr ;
+        e_switcher : Addr ;
+        a_switcher_call : Addr ;
+        a_switcher_return : Addr ;
+
+        ot_switcher : OType ;
+        ot_switcher_validity : withinBounds 0%ot hardwareOTypeThreshold ot_switcher;
+
+        b_trusted_stack : Addr;
+        e_trusted_stack : Addr;
+      }.
 
   Definition ECOMPARTMENTFAIL : Z := -1.
   Definition ENOTENOUGHTRUSTEDSTACK : Z := -141.
