@@ -94,6 +94,7 @@ Section CmptLayout.
         a_switcher_return : Addr ;
 
         ot_switcher : OType ;
+        ot_switcher_validity : (withinBounds 0%ot hardwareOTypeThreshold ot_switcher) ;
 
         b_trusted_stack : Addr;
         e_trusted_stack : Addr;
@@ -137,11 +138,13 @@ Section CmptLayout.
   Global Instance cmptSwitcher_switcherLayout (switcher_cmpt : cmptSwitcher) : switcherLayout.
   Proof.
     refine (@mkSwitcherLayout
+              MP
               (b_switcher switcher_cmpt)
               (e_switcher switcher_cmpt)
               (a_switcher_call switcher_cmpt)
               (a_switcher_return switcher_cmpt)
               (ot_switcher switcher_cmpt)
+              (ot_switcher_validity switcher_cmpt)
               (b_trusted_stack switcher_cmpt)
               (e_trusted_stack switcher_cmpt)
            ).

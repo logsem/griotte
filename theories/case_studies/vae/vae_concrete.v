@@ -39,6 +39,10 @@ Definition vae_switcher_call : Addr := A 176.
 Definition vae_switcher_return : Addr := A 264.
 Definition vae_switcher_e : Addr := A 326.
 Definition vae_switcher_sealing_type : OType := OT 9.
+Definition vae_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Definition vae_trusted_stack_b : Addr := A 4096.
 Definition vae_trusted_stack_e : Addr := A 4196.
 Definition vae_stack_b : Addr := A 1024.
@@ -154,6 +158,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     vae_switcher_b vae_switcher_e
     vae_switcher_call vae_switcher_return vae_switcher_sealing_type
+    vae_switcher_sealing_type_valid
     vae_trusted_stack_b vae_trusted_stack_e
     _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl

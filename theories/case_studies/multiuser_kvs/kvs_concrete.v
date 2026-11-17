@@ -52,7 +52,15 @@ Definition kvs_switcher_call : Addr := A 435.
 Definition kvs_switcher_return : Addr := A 523.
 Definition kvs_switcher_e : Addr := A 585.
 Definition kvs_switcher_sealing_type : OType := OT 9.
+Definition kvs_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Definition kvs_service_sealing_type : OType := OT 10.
+Definition kvs_service_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 10).
+Proof.
+  auto.
+Qed.
 Definition kvs_trusted_stack_b : Addr := A 4096.
 Definition kvs_trusted_stack_e : Addr := A 4196.
 Definition kvs_stack_b : Addr := A 1024.
@@ -101,7 +109,7 @@ Ltac unfold_kvs_addresses_in H :=
     kvs_stack_b, kvs_stack_e in H.
 
 Local Instance kvs_concrete_kvsLayout : kvsLayout :=
-  @mkKvsLayout kvs_service_sealing_type
+  @mkKvsLayout _ kvs_service_sealing_type kvs_service_sealing_type_valid
     kvs_KVS_pcc_b kvs_KVS_code_start kvs_KVS_pcc_e
     kvs_KVS_data_b kvs_KVS_data_e
     kvs_KVS_exports_pcc kvs_KVS_exports_entries_e.
@@ -201,6 +209,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     kvs_switcher_b kvs_switcher_e kvs_switcher_call
     kvs_switcher_return kvs_switcher_sealing_type
+    kvs_switcher_sealing_type_valid
     kvs_trusted_stack_b kvs_trusted_stack_e _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl kvs_stack_b kvs_stack_e
     (replicate 100 (WInt 0)) _ _).
@@ -448,7 +457,7 @@ Proof.
   refine (@Build_memory_layout machine_parameters_instance
     kvs_concrete_cmptSwitcher kvs_concrete_cmptAssert
     kvs_concrete_main_cmpt kvs_concrete_KVS_cmpt
-    kvs_service_sealing_type _ _ 1 2 _ kvs_concrete_B_cmpt 5
+    kvs_service_sealing_type kvs_service_sealing_type_valid _ _ 1 2 _ kvs_concrete_B_cmpt 5
     _ _ _ _).
   - vm_compute; solve_addr.
   - vm_compute; solve_addr.

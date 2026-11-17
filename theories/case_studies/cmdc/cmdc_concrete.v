@@ -49,6 +49,10 @@ Definition cmdc_switcher_call : Addr := A 132.
 Definition cmdc_switcher_return : Addr := A 220.
 Definition cmdc_switcher_e : Addr := A 282.
 Definition cmdc_switcher_sealing_type : OType := OT 9.
+Definition cmdc_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Definition cmdc_trusted_stack_b : Addr := A 4096.
 Definition cmdc_trusted_stack_e : Addr := A 4196.
 Definition cmdc_stack_b : Addr := A 1024.
@@ -118,6 +122,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     cmdc_switcher_b cmdc_switcher_e cmdc_switcher_call
     cmdc_switcher_return cmdc_switcher_sealing_type
+    cmdc_switcher_sealing_type_valid
     cmdc_trusted_stack_b cmdc_trusted_stack_e _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl cmdc_stack_b cmdc_stack_e
     (replicate 100 (WInt 0)) _ _).

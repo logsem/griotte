@@ -27,6 +27,7 @@ Class memory_layout `{MP: MachineParameters} := {
     kvs_cmpt : cmpt ;
 
     ot_kvs : OType;
+    ot_kvs_valid : (withinBounds 0%ot hardwareOTypeThreshold ot_kvs);
     ot_kvs_size : (ot_kvs < ot_kvs ^+ 1)%ot;
     ot_kvs_disjoint : ot_kvs ≠ (ot_switcher switcher_cmpt) ;
 
@@ -94,7 +95,7 @@ Definition is_initial_sregisters `{memory_layout} := is_initial_sregisters_of sw
 
 Local Instance memory_layout_kvs_layout `{memory_layout} : kvsLayout.
 Proof.
-  refine (@mkKvsLayout ot_kvs
+  refine (@mkKvsLayout MP ot_kvs ot_kvs_valid
             (cmpt_b_pcc kvs_cmpt) (cmpt_a_code kvs_cmpt) (cmpt_e_pcc kvs_cmpt)
             (cmpt_b_cgp kvs_cmpt) (cmpt_e_cgp kvs_cmpt)
             (cmpt_exp_tbl_pcc kvs_cmpt) (cmpt_exp_tbl_entries_end kvs_cmpt)).

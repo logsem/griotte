@@ -45,7 +45,10 @@ Definition droe_stack_e : Addr := A 1124.
 Definition droe_trusted_stack_b : Addr := A 4096.
 Definition droe_trusted_stack_e : Addr := A 4196.
 Definition droe_switcher_otype : OType := OT 9.
-
+Definition droe_switcher_otype_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Ltac unfold_droe_addresses :=
   unfold droe_main_pcc_b, droe_main_code_a, droe_main_pcc_e,
     droe_C_pcc_b, droe_C_code_a, droe_C_pcc_e,
@@ -95,6 +98,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     droe_switcher_b droe_switcher_e
     droe_switcher_call droe_switcher_return droe_switcher_otype
+    droe_switcher_otype_valid
     droe_trusted_stack_b droe_trusted_stack_e
     _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl

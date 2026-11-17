@@ -39,6 +39,10 @@ Definition so_switcher_call : Addr := A 227.
 Definition so_switcher_return : Addr := A 315.
 Definition so_switcher_e : Addr := A 377.
 Definition so_switcher_sealing_type : OType := OT 9.
+Definition so_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Definition so_trusted_stack_b : Addr := A 4096.
 Definition so_trusted_stack_e : Addr := A 4196.
 Definition so_stack_b : Addr := A 1024.
@@ -129,7 +133,8 @@ Program Definition so_concrete_cmptSwitcher : cmptSwitcher.
 Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     so_switcher_b so_switcher_e so_switcher_call so_switcher_return
-    so_switcher_sealing_type so_trusted_stack_b so_trusted_stack_e
+    so_switcher_sealing_type so_switcher_sealing_type_valid
+    so_trusted_stack_b so_trusted_stack_e
     _ _ _ _ (replicate 100 (WInt 0)) _ eq_refl
     so_stack_b so_stack_e (replicate 100 (WInt 0)) _ _).
   - vm_compute; solve_addr.

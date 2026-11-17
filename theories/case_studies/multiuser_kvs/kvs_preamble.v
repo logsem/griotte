@@ -1499,7 +1499,7 @@ Section UserKvsInit.
     (UK : gset user_key_t)
     :
     let imports :=
-      @kvs_imports KVS b_switcher e_switcher a_switcher_call ot_switcher
+      @kvs_imports MP KVS b_switcher e_switcher a_switcher_call ot_switcher
     in
 
     (

@@ -485,6 +485,7 @@ void __cheri_compartment("kvs") erase(Sealed<UKeyT> suk, MKeyT mk)
   Class kvsLayout : Type :=
     mkKvsLayout {
         KVS_OTYPE : OType;
+        KVS_OTYPE_valid : withinBounds 0%ot hardwareOTypeThreshold (KVS_OTYPE);
 
         KVS_pcc_b : Addr;
         KVS_pcc_b' : Addr;

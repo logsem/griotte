@@ -44,6 +44,10 @@ Definition dle_switcher_call : Addr := A 97.
 Definition dle_switcher_return : Addr := A 185.
 Definition dle_switcher_e : Addr := A 247.
 Definition dle_switcher_sealing_type : OType := OT 9.
+Definition dle_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 
 Definition dle_trusted_stack_b : Addr := A 4096.
 Definition dle_trusted_stack_e : Addr := A 4196.
@@ -103,6 +107,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     dle_switcher_b dle_switcher_e
     dle_switcher_call dle_switcher_return dle_switcher_sealing_type
+    dle_switcher_sealing_type_valid
     dle_trusted_stack_b dle_trusted_stack_e
     _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl

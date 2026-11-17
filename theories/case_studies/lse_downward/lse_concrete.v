@@ -39,6 +39,10 @@ Definition lse_switcher_call : Addr := A 122.
 Definition lse_switcher_return : Addr := A 210.
 Definition lse_switcher_e : Addr := A 272.
 Definition lse_switcher_sealing_type : OType := OT 9.
+Definition lse_switcher_sealing_type_valid : withinBounds 0%ot hardwareOTypeThreshold (OT 9).
+Proof.
+  auto.
+Qed.
 Definition lse_trusted_stack_b : Addr := A 4096.
 Definition lse_trusted_stack_e : Addr := A 4196.
 Definition lse_stack_b : Addr := A 1024.
@@ -131,6 +135,7 @@ Proof.
   refine (@mkCmptSwitcher machine_parameters_instance
     lse_switcher_b lse_switcher_e
     lse_switcher_call lse_switcher_return lse_switcher_sealing_type
+    lse_switcher_sealing_type_valid
     lse_trusted_stack_b lse_trusted_stack_e
     _ _ _ _
     (replicate 100 (WInt 0)) _ eq_refl
