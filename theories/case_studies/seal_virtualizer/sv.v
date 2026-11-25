@@ -7,23 +7,22 @@ Section SV_Main.
   Context `{MP: MachineParameters}.
 
   (* Inlined macro to allocate memory;
-     r must contain the size to allocate;
+     ct1 must contain the size to allocate;
      modifies ct0-ct4, and puts the resulting capability in ct1.
 
      The offset indicate the distance between the start
      of a code block, and the malloc routine. 
    *)
-  Definition malloc (offset : Z) (r : RegName) : list Word :=
+  Definition malloc (offset : Z): list Word :=
     encodeInstrsW [
         Mov ct0 PC;
         Lea ct0 offset; (* sets ct0 to point toward malloc *)
-        Mov ct1 r;
         Jalr ct0 ct0; (* calls the malloc subroutine *)
         Mov ct0 0%Z (* cleanup *)
       ].
   
-  Definition malloc_one_length :=
-    Eval cbv in (length (malloc 0 ct1)).
+  Definition malloc_length :=
+    Eval cbv in (length (malloc 0)).
   
   (* Inlined macro to get (in r) a capability pointing to the import with offset Z
      offset = 1 -> main seal
@@ -39,8 +38,11 @@ Section SV_Main.
         Lea r offset (* point at the import of interest *)
       ].
   
+  Definition load_import_length :=
+    Eval cbv in (length (load_import 0 ct1)).
+
   (* returns in ca0 a fresh virtual (un)sealing capability. *)
-  Definition fun_fresh_key (offset : Z) : list Word :=
+  Definition fun_fresh_key : list Word :=
     (load_import 2%Z ct1) (* gets the virtual seal bank *)
     ++ encodeInstrsW [
       Load ct0 ct1; (* ct0 <- current state of the bank *)
@@ -54,7 +56,7 @@ Section SV_Main.
     ].
 
   Definition fun_fresh_key_length :=
-    Eval cbv in (length (fun_fresh_key 0)).
+    Eval cbv in (length fun_fresh_key).
  
   (* on input (k, size):
      returns in ca0 a sealed capability pointing to a structure with:
@@ -63,7 +65,7 @@ Section SV_Main.
      and in ca1, a capability toward the structure without the header. *)  
   Definition fun_virtual_seal (offset : Z) : list Word :=
     encodeInstrsW [Add ct1 ca1 1%Z] (* adds one to the space to allocate to insert the header *)
-    ++ (malloc (offset + 1)%Z ct1) (* allocates space for the seal in ct1 *)
+    ++ (malloc (offset + 1)%Z) (* allocates space for the seal in ct1 *)
     ++ (load_import 1%Z ct5 ++ encodeInstrsW [Load ct5 ct5]) (* gets the main seal *)
     ++ encodeInstrsW [
       GetP ct2 ca0;
@@ -131,7 +133,7 @@ Section SV_Main.
    *)
 
   Definition sv_main_code : list Word :=
-    (fun_fresh_key (fun_fresh_key_length + fun_virtual_seal_length + fun_virtual_unseal_length)) ++
+    (fun_fresh_key) ++
       (fun_virtual_seal (fun_virtual_seal_length + fun_virtual_unseal_length)) ++
       (fun_virtual_unseal) ++
       malloc_subroutine_instrs
