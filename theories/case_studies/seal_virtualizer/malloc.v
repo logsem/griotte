@@ -75,24 +75,25 @@ Section SimpleMalloc.
 
 
   (* We assume the allocator starts with the entire data section, but a starting offset could easily be added. *)
-  Lemma simple_malloc_subroutine_spec (wsize: Word) (cont: Word) N b a e b_m e_m rmap φ :
-    dom rmap = all_registers_s ∖ {[ PC; ct0; ct1; cgp]} →
+  Lemma simple_malloc_subroutine_spec (wsize: Word) (cont: Word) N b a e b_m e_m w2 w3 w4 φ :
     (b <= a)%a →
     (a ^+ length malloc_subroutine_instrs <= e)%a →
     (  na_inv cerise_nais N (malloc_inv a b_m e_m)
      ∗ na_own cerise_nais ⊤
-     ∗ ([∗ map] r↦w ∈ rmap, r ↦ᵣ w)
-     ∗ ct0 ↦ᵣ cont
      ∗ PC ↦ᵣ WCap RX Global b e a
-     ∗ ct1 ↦ᵣ wsize
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
-     ∗ ▷ ((na_own cerise_nais ⊤
-          ∗ [∗ map] r↦w ∈ <[cnull := WInt 0%Z]>
-                         (<[ct2 := WInt 0%Z]>
-                         (<[ct3 := WInt 0%Z]>
-                         (<[ct4 := WInt 0%Z]>
-                          rmap))), r ↦ᵣ w)
+     ∗ ct0 ↦ᵣ cont
+     ∗ ct1 ↦ᵣ wsize
+     ∗ ct2 ↦ᵣ w2
+     ∗ ct3 ↦ᵣ w3
+     ∗ ct4 ↦ᵣ w4
+     ∗ cnull ↦ᵣ WInt 0
+     ∗ ▷ (na_own cerise_nais ⊤
           ∗ ct0 ↦ᵣ cont
+          ∗ ct2 ↦ᵣ WInt 0
+          ∗ ct3 ↦ᵣ WInt 0
+          ∗ ct4 ↦ᵣ WInt 0
+          ∗ cnull ↦ᵣ WInt 0
           ∗ PC ↦ᵣ updatePcPerm cont
           ∗ (∃ (ba ea : Addr) size,
             ⌜wsize = WInt size⌝
@@ -103,28 +104,11 @@ Section SimpleMalloc.
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }}%I.
   Proof.
-    iIntros (Hrmap_dom Hba Hae) "(#Hinv & Hna & Hrmap & Hr0 & HPC & Hr1 & Hcgp & Hφ)".
+    iIntros (Hba Hae) "(#Hinv & Hna & HPC & Hcgp & Hr0 & Hr1 & Hr2 & Hr3 & Hr4 & Hcnull & Hφ)".
     iMod (na_inv_acc with "Hinv Hna") as "(>Hmalloc & Hna & Hinv_close)"; auto.
     rewrite /malloc_inv.
     iDestruct "Hmalloc" as (a_m) "(Hprog & Hmemptr & Hmem & %Hbounds)".
     destruct Hbounds as [Hbm_am Ham_e].
-    (* Get some registers *)
-    assert (is_Some (rmap !! ct2)) as [r2w Hr2w].
-    { rewrite -elem_of_dom Hrmap_dom. set_solver. }
-    assert (is_Some (rmap !! ct3)) as [r3w Hr3w].
-    { rewrite -elem_of_dom Hrmap_dom. set_solver. }
-    assert (is_Some (rmap !! ct4)) as [r4w Hr4w].
-    { rewrite -elem_of_dom Hrmap_dom. set_solver. }
-    assert (is_Some (rmap !! cnull)) as [r0w Hr0w].
-    { rewrite -elem_of_dom Hrmap_dom. set_solver. }
-    iDestruct (big_sepM_delete _ _ ct2 with "Hrmap") as "[Hr2 Hrmap]".
-    1: eassumption.
-    iDestruct (big_sepM_delete _ _ ct3 with "Hrmap") as "[Hr3 Hrmap]".
-    1: by rewrite lookup_delete_ne //.
-    iDestruct (big_sepM_delete _ _ ct4 with "Hrmap") as "[Hr4 Hrmap]".
-    1: by rewrite !lookup_delete_ne //.
-    iDestruct (big_sepM_delete _ _ cnull with "Hrmap") as "[Hcnull Hrmap]".
-    1: by rewrite !lookup_delete_ne //.
 
     codefrag_facts "Hprog".
     rewrite {2}/malloc_subroutine_instrs.
@@ -213,18 +197,6 @@ Section SimpleMalloc.
     { iNext. iExists a_m'. iFrame. iSplitR; iPureIntro; solve_addr. }
     iApply (wp_wand with "[-]").
     { iApply "Hφ". iFrame.
-      iDestruct (big_sepM_insert with "[$Hrmap $Hcnull]") as "Hrmap".
-      1: by rewrite lookup_delete_eq. rewrite insert_delete_eq.
-      iDestruct (big_sepM_insert with "[$Hrmap $Hr4]") as "Hrmap".
-      1: by rewrite lookup_insert_ne // lookup_delete_eq //.
-      iDestruct (big_sepM_insert with "[$Hrmap $Hr3]") as "Hrmap".
-      1: rewrite !lookup_insert_ne // delete_delete // lookup_delete_eq //.
-      iDestruct (big_sepM_insert with "[$Hrmap $Hr2]") as "Hrmap".
-      1: rewrite !lookup_insert_ne //; do 2 rewrite lookup_delete_ne //; rewrite lookup_delete_eq //.
-      rewrite !(insert_insert_ne _ ct4 _) // insert_delete_eq.
-      rewrite !(insert_insert_ne _ ct3 _) // insert_delete_eq.
-      rewrite !(insert_insert_ne _ ct2 _) // insert_delete_eq.
-      iFrame.
       iExists size. auto. }
     { auto. }
   Qed.
