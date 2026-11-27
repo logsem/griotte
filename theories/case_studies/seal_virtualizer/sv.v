@@ -102,14 +102,17 @@ Section SV_Main.
         GetP ct2 ca0;
         Sub ct2 ct2 (encodeSealPerms (true, true)); (* TODO: account for unseal-only later *)
         Jnz 2 ct2; (* tests for the key's permission *)
+        Jmp 2; (* success*)
         Fail; (* fails if they're wrong *)
         
-        UnSeal ca1 ca5 ct1; (* gets the sealed structure *)
+        UnSeal ca1 ct5 ca1; (* gets the sealed structure *)
         Load ct1 ca1; (* fetches its otype in its header *)
         GetB ct2 ca0; (* fetches the key's virtual otype *)
         Sub ct1 ct1 ct2;
+        
         Jnz 2 ct1; (* tests for otype equality *)
-        Fail; (* fails if they're different *)
+        Jmp 2; (* success*)
+        Fail; (* failure -> they're different *)
         
         (* Prepare the return value for ca0 *)
         GetA ct1 ca1;
