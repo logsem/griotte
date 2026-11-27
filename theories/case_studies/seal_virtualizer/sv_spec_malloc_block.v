@@ -16,16 +16,16 @@ Section SV_Malloc_Block.
     .
 
   
-  Lemma malloc_block_spec N b a e offset aoff anext b_m e_m wsize w0 w2 w3 w4 φ :
+  Lemma malloc_block_spec N b a e (offset:Z) aoff anext b_m e_m wsize w0 w2 w3 w4 φ :
     (b <= a)%a →
-    (0 < offset) →
+    (0 < offset)%Z →
     (a ^+ (offset + (length malloc_subroutine_instrs)) <= e)%a →
     (a + offset)%a = Some aoff →
     (a + malloc_length)%a = Some anext →
     (  na_inv cerise_nais N (malloc_inv aoff b_m e_m)
      ∗ na_own cerise_nais ⊤
      ∗ codefrag a (malloc offset)
-     ∗ PC ↦ᵣ WCap RX Global b e a
+     ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
      ∗ ct1 ↦ᵣ wsize
      ∗ ct0 ↦ᵣ w0
@@ -36,7 +36,9 @@ Section SV_Malloc_Block.
      ∗ ▷ ((na_own cerise_nais ⊤
           ∗ codefrag a (malloc offset)
           ∗ (∃ (bp ep: Addr) size,
-              ⌜(bp + size)%a = Some ep⌝
+              ⌜(0 < size)%Z⌝
+            ∗ ⌜wsize = WInt size⌝
+            ∗ ⌜(bp + size)%a = Some ep⌝
             ∗ [[bp, ep]] ↦ₐ [[region_addrs_zeroes bp ep]]
             ∗ ct1 ↦ᵣ WCap RW Global bp ep bp
             ∗ ct0 ↦ᵣ WInt 0%Z
@@ -44,7 +46,7 @@ Section SV_Malloc_Block.
             ∗ ct3 ↦ᵣ WInt 0%Z
             ∗ ct4 ↦ᵣ WInt 0%Z
             ∗ cnull ↦ᵣ WInt 0%Z
-            ∗ PC ↦ᵣ WCap RX Global b e anext)
+            ∗ PC ↦ᵣ WCap RWX Global b e anext)
           ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m)
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }}%I.
@@ -61,7 +63,7 @@ Section SV_Malloc_Block.
       { transitivity a; solve_addr. }
       { solve_addr. }
       iModIntro.
-      iIntros "(Hna & Hr0 & Hr2 & Hr3 & Hr4 & Hcnull & HPC & (%ba & %ea & %size & %eq1 & %eq2 & Hr1 & Hcgp & Hmem))".
+      iIntros "(Hna & Hr0 & Hr2 & Hr3 & Hr4 & Hcnull & HPC & (%ba & %ea & %size & %eq0 & %eq1 & %eq2 & Hr1 & Hcgp & Hmem))".
       (* cleanup *)
       iSimpl in "HPC".
       iInstr "Hprog".
@@ -71,6 +73,8 @@ Section SV_Malloc_Block.
       iExists size.
       iSplit; auto.
       unfold malloc_length in *.
-      rewrite (_: anext = (a ^+ 4)%a); solve_addr.
+      rewrite (_: anext = (a ^+ 4)%a); try solve_addr.
+      iFrame.
+      auto.
     Qed.   
 End SV_Malloc_Block.

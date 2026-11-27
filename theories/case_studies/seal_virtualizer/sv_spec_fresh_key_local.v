@@ -1,9 +1,9 @@
 From iris.algebra Require Import frac.
 From iris.proofmode Require Import proofmode.
 From griotte Require Import rules proofmode.
-From griotte Require Import fetch assert switcher malloc sv sv_spec_load_import_block.
+From griotte Require Import switcher sv sv_spec_load_import_block.
 
-From griotte Require Import fetch_spec switcher_spec_call.
+From griotte Require Import switcher_spec_call.
 
 Section SV_Fresh_Key_Local_Block.
   Context
@@ -32,7 +32,7 @@ Section SV_Fresh_Key_Local_Block.
      ∗ ca0 ↦ᵣ -
      ∗ cra ↦ᵣ ra
      ∗ cnull ↦ᵣ WInt 0
-     ∗ bank ↦ₐ WSealRange (false, true) Global ob oe oa
+     ∗ bank ↦ₐ WSealRange (true, true) Global ob oe oa
      ∗ ▷ ((
            na_own cerise_nais ⊤
           ∗ codefrag a fun_fresh_key
@@ -45,8 +45,8 @@ Section SV_Fresh_Key_Local_Block.
           ∗ cra ↦ᵣ ra
           ∗ cnull ↦ᵣ WInt 0
           ∗ (∃ oai, ⌜ (oa + 1)%ot = Some oai ⌝
-          ∗ ca0 ↦ᵣ WSealRange (false, true) Global oa oai oa
-          ∗ bank ↦ₐ WSealRange (false, true) Global ob oe oai))
+          ∗ ca0 ↦ᵣ WSealRange (true, true) Global oa oai oa
+          ∗ bank ↦ₐ WSealRange (true, true) Global ob oe oai))
           -∗ WP Seq (Instr Executable) {{ φ }})
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }})%I.
     Proof.      
@@ -55,7 +55,7 @@ Section SV_Fresh_Key_Local_Block.
       (* Execute the macro *)
       codefrag_facts "Hprog".
       focus_block_0 "Hprog" as "Hcode" "Hcont".
-      iApply ((load_import_block_spec _ _ _ 2) with "[$Hcode $HPC $Hct3 $Hct4 $Hct1 Hna Hcont Hca0 Hct0 Hct2 Hcra Hcnull Hbank Hφ]").
+      iApply ((load_import_block_spec _ _ _ 2) with "[- $Hcode $HPC $Hct3 $Hct4 $Hct1]").
       1-5: unfold load_import_length, fun_fresh_key_length in *; try solve_addr.
       { eassumption. }
       iModIntro. iIntros "(Hcode & HPC & Hct4 & Hct3 & Hct1 )".

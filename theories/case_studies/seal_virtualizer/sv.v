@@ -65,15 +65,16 @@ Section SV_Main.
      and in ca1, a capability toward the structure without the header. *)  
   Definition fun_virtual_seal (offset : Z) : list Word :=
     encodeInstrsW [Add ct1 ca1 1%Z] (* adds one to the space to allocate to insert the header *)
-    ++ (malloc (offset + 1)%Z) (* allocates space for the seal in ct1 *)
+    ++ (malloc (offset - 1)%Z) (* allocates space for the seal in ct1 *)
     ++ (load_import 1%Z ct5 ++ encodeInstrsW [Load ct5 ct5]) (* gets the main seal *)
     ++ encodeInstrsW [
       GetP ct2 ca0;
       Sub ct2 ct2 (encodeSealPerms (true, true)); (* TODO: account for seal-only later *)
       Jnz 2 ct2; (* tests for the key's permission *)
-      Fail; (* fails if they're wrong *)
+      Jmp 2; (* success*)
+      Fail; (* failure -> wrong permissions *)
       
-      GetA ca0 ca0; (* gets the key's otype *)
+      GetB ca0 ca0; (* gets the key's otype *)
       Store ct1 ca0; (* inserts the otype as the header *)
       
       (* Prepare the return value for ca1 *)
@@ -84,7 +85,7 @@ Section SV_Main.
       Subseg ca1 ct2 ct3; (* restricts ca1 to remove the header *)
       
       (* Prepare the return value for ca0 *)
-      Seal ca0 ct1 ct5; (* seals the capability *)
+      Seal ca0 ct5 ct1; (* seals the capability *)
       Jalr cnull cra (* returns *)
     ].
 
@@ -103,7 +104,7 @@ Section SV_Main.
         Jnz 2 ct2; (* tests for the key's permission *)
         Fail; (* fails if they're wrong *)
         
-        UnSeal ca1 ca1 ct5; (* gets the sealed structure *)
+        UnSeal ca1 ca5 ct1; (* gets the sealed structure *)
         Load ct1 ca1; (* fetches its otype in its header *)
         GetB ct2 ca0; (* fetches the key's virtual otype *)
         Sub ct1 ct1 ct2;
@@ -140,10 +141,10 @@ Section SV_Main.
   .
 
   Definition seal_virtualizer_unsealing_key (SV_MAIN_OTYPE : OType) :=
-    WSealRange (false, true) Global SV_MAIN_OTYPE (SV_MAIN_OTYPE^+1)%ot SV_MAIN_OTYPE.
+    WSealRange (true, true) Global SV_MAIN_OTYPE (SV_MAIN_OTYPE^+1)%ot SV_MAIN_OTYPE.
 
   Definition seal_virtualizer_virtual_seals_bank (SV_B_OTYPE SV_E_OTYPE : OType) :=
-    WSealRange (false, true) Global SV_B_OTYPE SV_E_OTYPE SV_B_OTYPE.
+    WSealRange (true, true) Global SV_B_OTYPE SV_E_OTYPE SV_B_OTYPE.
 
   Definition sv_imports (b_switcher e_switcher a_cc_switcher : Addr)
     (ot_switcher : OType) (SV_MAIN_OTYPE : OType) (SV_B_OTYPE SV_E_OTYPE : OType)

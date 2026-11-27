@@ -80,7 +80,7 @@ Section SimpleMalloc.
     (a ^+ length malloc_subroutine_instrs <= e)%a →
     (  na_inv cerise_nais N (malloc_inv a b_m e_m)
      ∗ na_own cerise_nais ⊤
-     ∗ PC ↦ᵣ WCap RX Global b e a
+     ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
      ∗ ct0 ↦ᵣ cont
      ∗ ct1 ↦ᵣ wsize
@@ -96,7 +96,8 @@ Section SimpleMalloc.
           ∗ cnull ↦ᵣ WInt 0
           ∗ PC ↦ᵣ updatePcPerm cont
           ∗ (∃ (ba ea : Addr) size,
-            ⌜wsize = WInt size⌝
+              ⌜(0 < size)%Z⌝
+            ∗ ⌜wsize = WInt size⌝
             ∗ ⌜(ba + size)%a = Some ea⌝
             ∗ ct1 ↦ᵣ WCap RW Global ba ea ba
             ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
