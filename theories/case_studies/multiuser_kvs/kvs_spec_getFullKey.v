@@ -94,6 +94,7 @@ Section KVS_getFullKey.
     (* unseal rdst rsealkey rscratch; *)
     iInstr "Hcode"; first done.
     { rewrite /withinBounds; pose proof KVS_OTYPE_size; solve_addr. }
+    { rewrite -Is_true_true. exact KVS_OTYPE_valid. }
     (* load rdst rdst; *)
     iInstr "Hcode".
     (* lshiftl rdst rdst 16; *)

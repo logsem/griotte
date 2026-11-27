@@ -384,8 +384,8 @@ Section wp_interp.
 
     destruct Hspec as [ | ]; iApply "Hφ"; [iRight | by iLeft].
     simplify_map_eq.
-    apply incrementPC_Some_inv in H8.
-    destruct H8 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
+    apply incrementPC_Some_inv in H9.
+    destruct H9 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
     rewrite lookup_insert_ne // lookup_insert_eq in HPC.
     simplify_eq.
     iExists p, g, b, e, a, sb.
@@ -432,8 +432,8 @@ Section wp_interp.
 
     destruct Hspec as [ | ]; iApply "Hφ"; [iRight | by iLeft].
     simplify_map_eq.
-    apply incrementPC_Some_inv in H8.
-    destruct H8 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
+    apply incrementPC_Some_inv in H9.
+    destruct H9 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
     rewrite lookup_insert_ne // lookup_insert_eq in HPC.
     simplify_eq.
     iExists p, g, b, e, a, sb.
@@ -480,8 +480,8 @@ Section wp_interp.
 
     destruct Hspec as [ | ]; iApply "Hφ"; [iRight | by iLeft].
     simplify_map_eq.
-    apply incrementPC_Some_inv in H8.
-    destruct H8 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
+    apply incrementPC_Some_inv in H9.
+    destruct H9 as ( ppc & gpc & bpc & epc & apc & apc' & HPC & Hapc' & ->).
     rewrite lookup_insert_ne // lookup_insert_eq in HPC.
     simplify_eq.
     iExists sb.

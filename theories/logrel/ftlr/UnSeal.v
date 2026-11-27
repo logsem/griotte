@@ -71,7 +71,7 @@ Section fundamental.
       apply elem_of_dom. apply lookup_insert_is_Some'; eauto. }
 
     iIntros "!>" (regs' retv). iDestruct 1 as (HSpec) "[Ha Hmap]".
-    destruct HSpec as [ * Hr1 Hr2 Hunseal Hwb HincrPC | ]; cycle 1.
+    destruct HSpec as [ * Hr1 Hr2 Hunseal Hwb Hhw HincrPC | ]; cycle 1.
     {
       iApply wp_pure_step_later; auto. iNext; iIntros "_".
       iApply wp_value; auto.

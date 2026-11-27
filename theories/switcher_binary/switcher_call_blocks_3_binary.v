@@ -198,6 +198,7 @@ Section Switcher_Call_Blocks_3.
     (* UnSeal ct1 cs0 ct1 *)
     iInstr_lockstep "Hscode" "Hcode".
     all: try done.
+    2,4: rewrite -Is_true_true; exact ot_switcher_validity.
     1,2: rewrite /withinBounds; pose proof ot_switcher_size; solve_finz.
     iApply "Hpost"; iFrame; done.
   Qed.

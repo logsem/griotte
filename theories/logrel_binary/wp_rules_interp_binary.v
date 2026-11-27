@@ -469,7 +469,7 @@ Section wp_interp.
     { by unfold regs_of; rewrite !dom_insert; set_solver+. }
     iNext. iIntros (regs' retv) "(#Hspec & Hpc_a & Hmap)". iDestruct "Hspec" as %Hspec.
 
-    destruct Hspec as [ psr gsr bsr esr asr sb Hr1 Hr2 Hpsr Hwb HincrPC | ]
+    destruct Hspec as [ psr gsr bsr esr asr sb Hr1 Hr2 Hpsr Hwb Hhw HincrPC | ]
     ; last (iModIntro; iApply "Hφ"; by iLeft).
     rewrite /lookup_reg in Hr1 Hr2.
     simplify_map_eq.

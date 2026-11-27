@@ -89,6 +89,7 @@ Section Switcher_Call_Blocks_4.
     let wct1 := WSealed o (SCap RO Global btbl_tgt etbl_tgt atbl_tgt) in
     SubBounds pc_b pc_e pc_a (pc_a ^+ len_switcher_7)%a ->
     (o < o ^+ 1)%ot ->
+    withinBounds 0%ot hardwareOTypeThreshold o ->
     (btbl_tgt <= atbl_tgt < etbl_tgt)%a ->
     0 ≤ nargs ≤ 7 ->
 
@@ -110,7 +111,7 @@ Section Switcher_Call_Blocks_4.
         {{ v, ⌜v = HaltedV⌝ → na_own cerise_nais ⊤ }}.
   Proof.
     intros switcher_instrs_7 len_switcher_7 wct1; subst switcher_instrs_7 len_switcher_7 wct1.
-    iIntros (Hsub_reg Hot_bounds atbl_tgt_inbounds Hnargs)
+    iIntros (Hsub_reg Hot_bounds Hot_hw atbl_tgt_inbounds Hnargs)
       "(#Hinv_exp_tbl_entry & HPC & Hcs0 & Hct1 & wtc2 & Hcode & Hpost)".
     codefrag_facts "Hcode". clear H0.
     rewrite /switcher_instrs_n /assembled_switcher_n.
@@ -118,7 +119,7 @@ Section Switcher_Call_Blocks_4.
     (* --- UnSeal ct1 cs0 ct1 --- *)
     iInstr "Hcode";[done|..].
     { rewrite /withinBounds; solve_addr. }
-
+    { rewrite - Is_true_true //. }
 
     (* --- Load cs0 ct1 --- *)
     wp_instr.
@@ -498,3 +499,4 @@ Section Switcher_Call_Blocks_4.
   Qed.
 
 End Switcher_Call_Blocks_4.
+

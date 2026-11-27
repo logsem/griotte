@@ -27,13 +27,14 @@ Section griotte_lang_rules.
   | UnSeal_fail_bounds w p g b e a a' sb:
       regs !!ᵣ src1 = Some (WSealRange p g b e a) →
       regs !!ᵣ src2 = Some (WSealed a' sb) →
-      (permit_unseal p = false ∨ withinBounds b e a = false ∨ a' ≠ a) →
+      (permit_unseal p = false ∨ withinBounds b e a = false ∨ withinBounds 0%ot hardwareOTypeThreshold a = false ∨ a' ≠ a) →
       UnSeal_failure regs dst src1 src2 regs
   | UnSeal_fail_incrPC p g b e a sb :
       regs !!ᵣ src1 = Some (WSealRange p g b e a) →
       regs !!ᵣ src2 = Some (WSealed a sb) →
       permit_unseal p = true →
       withinBounds b e a = true →
+      withinBounds 0%ot hardwareOTypeThreshold a = true →
       incrementPC (<[ dst := WSealable sb ]ᵣ> regs) = None →
       UnSeal_failure regs dst src1 src2 regs.
 
@@ -43,6 +44,7 @@ Section griotte_lang_rules.
       regs !!ᵣ src2 = Some (WSealed a sb) →
       permit_unseal p = true →
       withinBounds b e a = true →
+      withinBounds 0%ot hardwareOTypeThreshold a = true →
       incrementPC (<[ dst := WSealable sb ]ᵣ> regs) = Some regs' →
       UnSeal_spec regs dst src1 src2 regs' NextIV
   | UnSeal_spec_failure :
@@ -105,11 +107,15 @@ Section griotte_lang_rules.
      }
      destruct r2v as [ | [ | ] | | a' sb ]; try inversion Hr2v. clear Hr2v.
 
-     destruct (decide (permit_unseal p = true ∧ withinBounds b e a = true ∧ a' = a)) as [ [ Hpu [Hwb ->] ] | HFalse].
+     destruct (decide (permit_unseal p = true ∧ withinBounds b e a = true
+                       ∧ withinBounds 0%ot hardwareOTypeThreshold a = true ∧ a' = a)) as [ [ Hpu [Hwb [Hwbhw ->]] ] | HFalse].
      2 : { (* Failure: one of the side conditions failed *)
        symmetry in Hstep; inversion Hstep; clear Hstep. subst c σ2.
-       assert (permit_unseal p = false ∨ withinBounds b e a = false ∨ a' ≠ a) as Hnot.
+       assert (permit_unseal p = false ∨ withinBounds b e a = false
+               ∨ withinBounds 0%ot hardwareOTypeThreshold a = false ∨ a' ≠ a) as Hnot.
        { apply not_and_l in HFalse as [Hdone | HFalse].
+         { apply not_true_is_false in Hdone. auto. }
+         apply not_and_l in HFalse as [Hdone | HFalse].
          { apply not_true_is_false in Hdone. auto. }
          apply not_and_l in HFalse as [Hdone | HFalse].
          { apply not_true_is_false in Hdone. auto. }
@@ -154,6 +160,7 @@ Section griotte_lang_rules.
     isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
     permit_unseal p = true →
     withinBounds b e a = true →
+    withinBounds 0%ot hardwareOTypeThreshold a = true →
     (pc_a + 1)%a = Some pc_a' →
     dst ≠ cnull ->
     r1 ≠ cnull ->
@@ -173,7 +180,7 @@ Section griotte_lang_rules.
           ∗ r2 ↦ᵣ WSealed a sb
       }}}.
   Proof.
-    iIntros (Hinstr Hvpc Hps Hwb Hpc_a' ??? ϕ) "(>HPC & >Hpc_a & >Hdst & >Hr1 & >Hr2) Hφ".
+    iIntros (Hinstr Hvpc Hps Hwb Hhw Hpc_a' ??? ϕ) "(>HPC & >Hpc_a & >Hdst & >Hr1 & >Hr2) Hφ".
     iDestruct (map_of_regs_4 with "HPC Hr1 Hr2 Hdst") as "[Hmap (%&%&%&%&%&%)]".
     iApply (wp_UnSeal with "[$Hmap Hpc_a]"); eauto; simplify_map_eq; eauto.
     { by unfold regs_of; rewrite !dom_insert; set_solver+. }
@@ -187,7 +194,7 @@ Section griotte_lang_rules.
       iDestruct (regs_of_map_4 with "Hmap") as "(?&?&?&?)"; eauto; iFrame. }
     { (* Failure (contradiction) *)
       destruct Hfail; try incrementPC_inv; simplify_map_eq; eauto; last congruence.
-      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | ] ] end; congruence.
+      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | [ | ] ] ] end; congruence.
     }
     Unshelve. all: auto.
   Qed.
@@ -197,6 +204,7 @@ Section griotte_lang_rules.
     isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
     permit_unseal p = true →
     withinBounds b e a = true →
+    withinBounds 0%ot hardwareOTypeThreshold a = true →
     (pc_a + 1)%a = Some pc_a' →
     r1 ≠ cnull ->
     r2 ≠ cnull ->
@@ -213,7 +221,7 @@ Section griotte_lang_rules.
           ∗ r2 ↦ᵣ WSealed a sb
       }}}.
   Proof.
-    iIntros (Hinstr Hvpc Hps Hwb Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
+    iIntros (Hinstr Hvpc Hps Hwb Hhw Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
     iDestruct (map_of_regs_3 with "HPC Hr1 Hr2") as "[Hmap (%&%&%)]".
     iApply (wp_UnSeal with "[$Hmap Hpc_a]"); eauto; simplify_map_eq; eauto.
     { by unfold regs_of; rewrite !dom_insert; set_solver+. }
@@ -226,7 +234,7 @@ Section griotte_lang_rules.
        iDestruct (regs_of_map_3 with "[$Hmap]") as "[HPC [Hr1 Hr2] ]"; eauto; iFrame. }
     { (* Failure (contradiction) *)
       destruct Hfail; try incrementPC_inv; simplify_map_eq; eauto; last congruence.
-      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | ] ] end; congruence.
+      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | [ | ] ] ] end; congruence.
     }
     Unshelve. all: auto.
   Qed.
@@ -236,6 +244,7 @@ Section griotte_lang_rules.
     isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
     permit_unseal p = true →
     withinBounds b e a = true →
+    withinBounds 0%ot hardwareOTypeThreshold a = true →
     (pc_a + 1)%a = Some pc_a' →
     r1 ≠ cnull ->
     r2 ≠ cnull ->
@@ -252,7 +261,7 @@ Section griotte_lang_rules.
           ∗ r2 ↦ᵣ WSealable sb
       }}}.
   Proof.
-    iIntros (Hinstr Hvpc Hps Hwb Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
+    iIntros (Hinstr Hvpc Hps Hwb Hhw Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
     iDestruct (map_of_regs_3 with "HPC Hr1 Hr2") as "[Hmap (%&%&%)]".
     iApply (wp_UnSeal with "[$Hmap Hpc_a]"); eauto; simplify_map_eq; eauto.
     { by unfold regs_of; rewrite !dom_insert; set_solver+. }
@@ -265,7 +274,7 @@ Section griotte_lang_rules.
        iDestruct (regs_of_map_3 with "[$Hmap]") as "[HPC [Hr1 Hr2] ]"; eauto; iFrame. }
     { (* Failure (contradiction) *)
       destruct Hfail; try incrementPC_inv; simplify_map_eq; eauto; last congruence.
-      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | ] ] end; congruence.
+      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | [ | ] ] ] end; congruence.
     }
     Unshelve. all: auto.
   Qed.
@@ -276,6 +285,7 @@ Section griotte_lang_rules.
     isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
     permit_unseal p = true →
     withinBounds b e a = true →
+    withinBounds 0%ot hardwareOTypeThreshold a = true →
     (a' + 1)%a = Some a'' →
     r1 ≠ cnull ->
     r2 ≠ cnull ->
@@ -292,7 +302,7 @@ Section griotte_lang_rules.
           ∗ r2 ↦ᵣ WSealed a (SCap p' g' b' e' a')
       }}}.
   Proof.
-    iIntros (Hinstr Hvpc Hps Hwb Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
+    iIntros (Hinstr Hvpc Hps Hwb Hhw Hpc_a' ?? ϕ) "(>HPC & >Hpc_a & >Hr1 & >Hr2) Hφ".
     iDestruct (map_of_regs_3 with "HPC Hr1 Hr2") as "[Hmap (%&%&%)]".
     iApply (wp_UnSeal with "[$Hmap Hpc_a]"); eauto; simplify_map_eq; eauto.
     { by unfold regs_of; rewrite !dom_insert; set_solver+. }
@@ -305,7 +315,7 @@ Section griotte_lang_rules.
        iDestruct (regs_of_map_3 with "[$Hmap]") as "[HPC [Hr1 Hr2] ]"; eauto; iFrame. }
     { (* Failure (contradiction) *)
       destruct Hfail; try incrementPC_inv; simplify_map_eq; eauto; last congruence.
-      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | ] ] end; congruence.
+      match goal with H: _ ∨ _ ∨ _ |- _ => destruct H as [ | [ | [ | ] ] ] end; congruence.
     }
     Unshelve. all: auto.
   Qed.
