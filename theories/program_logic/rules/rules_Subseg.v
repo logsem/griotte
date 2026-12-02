@@ -1045,8 +1045,8 @@ Section griotte_lang_rules.
     E pc_p pc_g pc_b pc_e pc_a w dst r1 r2 p g b e a n1 n2 a1 a2 :
     decodeInstrW w = Subseg dst (inr r1) (inr r2) →
     isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
-    z_to_addr n1 = Some a1 →
-    z_to_addr n2 = Some a2 →
+    z_to_otype n1 = Some a1 →
+    z_to_otype n2 = Some a2 →
     isWithin a1 a2 b e = false →
     dst ≠ cnull ->
     r1 ≠ cnull ->
@@ -1078,9 +1078,7 @@ Section griotte_lang_rules.
     }
     { (* Success with WSealRange (contradiction) *)
       unfold addr_of_argument, otype_of_argument, z_of_argument in *; simplify_map_eq.
-      unfold z_to_addr, z_to_otype in *.
-      rewrite Hn1 in H9. rewrite Hn2 in H10. inversion H9. inversion H10.
-      subst. by rewrite H11 in Hwt.
+      by rewrite H11 in Hwt.
     }
     { iApply "Hφ".
       destruct Hfail; try incrementPC_inv; unfold addr_of_argument, z_of_argument in *.
@@ -1089,5 +1087,51 @@ Section griotte_lang_rules.
     }
     Unshelve. all: auto.
   Qed.
+  
+  Lemma wp_subseg_fail_src2_nonaddr_sr
+    E pc_p pc_g pc_b pc_e pc_a w dst r1 r2 p g b e a n1 n2 :
+    decodeInstrW w = Subseg dst (inr r1) (inr r2) →
+    isCorrectPC (WCap pc_p pc_g pc_b pc_e pc_a) →
+    z_to_otype n2 = None →
+    dst ≠ cnull ->
+    r1 ≠ cnull ->
+    r2 ≠ cnull ->
+
+    {{{ ▷ PC ↦ᵣ WCap pc_p pc_g pc_b pc_e pc_a
+        ∗ ▷ pc_a ↦ₐ w
+        ∗ ▷ dst ↦ᵣ WSealRange p g b e a
+        ∗ ▷ r1 ↦ᵣ WInt n1
+        ∗ ▷ r2 ↦ᵣ WInt n2 }}}
+      Instr Executable @ E
+      {{{ RET FailedV;
+          PC ↦ᵣ WCap pc_p pc_g pc_b pc_e pc_a
+          ∗ pc_a ↦ₐ w
+          ∗ r1 ↦ᵣ WInt n1
+          ∗ r2 ↦ᵣ WInt n2
+          ∗ dst ↦ᵣ WSealRange p g b e a
+      }}}.
+  Proof.
+    iIntros (Hinstr Hvpc Hn2 ??? ϕ) "(>HPC & >Hpc_a & >Hdst & >Hr1 & >Hr2) Hφ".
+    iDestruct (map_of_regs_4 with "HPC Hr1 Hr2 Hdst") as "[Hmap (%&%&%&%&%&%)]".
+    iApply (wp_Subseg with "[$Hmap Hpc_a]"); eauto; simplify_map_eq; eauto.
+    { by unfold regs_of; rewrite !dom_insert; set_solver+. }
+    iNext. iIntros (regs' retv) "(#Hspec & Hpc_a & Hmap)". iDestruct "Hspec" as %Hspec.
+
+    destruct Hspec as [| | * Hfail].
+    { (* Success *)
+      unfold addr_of_argument, z_of_argument in *; simplify_map_eq.
+    }
+    { (* Success with WSealRange (contradiction) *)
+      unfold addr_of_argument, otype_of_argument, z_of_argument in *; simplify_map_eq.
+    }
+    { iApply "Hφ".
+      destruct Hfail; try incrementPC_inv; unfold addr_of_argument, z_of_argument in *.
+      all: simplify_map_eq; eauto; try congruence.
+      all: iFrame.
+      all: iDestruct (regs_of_map_4 with "Hmap") as "($&$&$&$)"; eauto.
+    }
+    Unshelve. all: auto.
+  Qed.
+
 
 End griotte_lang_rules.
