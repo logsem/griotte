@@ -20,9 +20,9 @@ Section SV_Fresh_Key_Local_Block.
     (b <= a)%a →
     (a ^+ fun_fresh_key_length <= e)%a →
     (b + 2%nat)%a = Some bank →
-    (ob <= oa < oe)%a →
-    (  na_own cerise_nais ⊤
-     ∗ codefrag a fun_fresh_key
+    (ob <= oa)%ot →
+    (oa <= oe)%ot →
+    (  codefrag a fun_fresh_key
      ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ ct0 ↦ᵣ -
      ∗ ct1 ↦ᵣ -
@@ -33,9 +33,7 @@ Section SV_Fresh_Key_Local_Block.
      ∗ cra ↦ᵣ ra
      ∗ cnull ↦ᵣ WInt 0
      ∗ bank ↦ₐ WSealRange (true, true) Global ob oe oa
-     ∗ ▷ ((
-           na_own cerise_nais ⊤
-          ∗ codefrag a fun_fresh_key
+     ∗ ▷ (( codefrag a fun_fresh_key
           ∗ PC ↦ᵣ updatePcPerm ra
           ∗ ct0 ↦ᵣ -
           ∗ ct1 ↦ᵣ -
@@ -45,12 +43,13 @@ Section SV_Fresh_Key_Local_Block.
           ∗ cra ↦ᵣ ra
           ∗ cnull ↦ᵣ WInt 0
           ∗ (∃ oai, ⌜ (oa + 1)%ot = Some oai ⌝
+          ∗ ⌜ (oai <= oe)%ot ⌝
           ∗ ca0 ↦ᵣ WSealRange (true, true) Global oa oai oa
           ∗ bank ↦ₐ WSealRange (true, true) Global ob oe oai))
           -∗ WP Seq (Instr Executable) {{ φ }})
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }})%I.
     Proof.      
-      iIntros (Hba Hae Hbank [Hoba Hoae]) "(Hna & Hprog & HPC & [%w0 Hct0] & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%wa0 Hca0] & Hcra & Hcnull & Hbank & Hφ)".
+      iIntros (Hba Hae Hbank Hoba Hoae) "(Hprog & HPC & [%w0 Hct0] & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%wa0 Hca0] & Hcra & Hcnull & Hbank & Hφ)".
             
       (* Execute the macro *)
       codefrag_facts "Hprog".
@@ -69,29 +68,42 @@ Section SV_Fresh_Key_Local_Block.
       iInstr "Hprog"; auto.
       do 3 iInstr "Hprog".
 
-      remember (oa ^+ 1 <=? oe)%a as cond.
+      remember (oa + 1)%ot as oai eqn: Hoai.
+      destruct oai as [oai|].
+      (* Failure case: next seal is out of bounds. *)
+      2: {
+        iInstr_lookup "Hprog" as "Hi" "Hcont". wp_instr.
+        unfold load_word; simpl.
+        iApply (wp_subseg_fail_src2_nonaddr_sr with "[$HPC $Hi $Hca0 $Hct2 $Hct3]"); try solve_pure.
+        { unfold z_to_otype.
+          remember (Z.lt_dec (oa + 1)%Z ONum) as cond1 eqn:eq1.
+          remember (Z.le_dec 0%Z (oa + 1)%Z) as cond2 eqn:eq2.
+          destruct cond1; destruct cond2; simpl; auto.
+          exfalso. clear -l Hoai. solve_addr. }
+        cbn. iNext;iIntros "_".
+        iClear "Hcra Hφ Hct4 Hct1 Hct0 Hbank Hcont Hcnull". clear.
+        cbn. iApply wp_pure_step_later; auto.
+        iNext;iIntros "_". iApply wp_value. auto. }
+      remember (oa ^+ 1 <=? oe)%ot as cond.
       destruct cond.
       (* Failure case: no more virtual seals. *)
       2: {
         iInstr_lookup "Hprog" as "Hi" "Hcont". wp_instr.
         unfold load_word; simpl.
         iApply (wp_subseg_fail_not_iswithin_cap_sr with "[$HPC $Hi $Hca0 $Hct2 $Hct3]"); try solve_pure.
-        1: solve_addr.
+        { apply finz_of_z_Some_spec. transitivity oai.
+          { transitivity ((oa ^+ 1)%ot)%Z; first reflexivity; solve_addr. }
+          symmetry. apply incr_addr_of_z_i. symmetry. eassumption. }
         1: { unfold isWithin. apply andb_false_intro2. symmetry. exact Heqcond. }
         cbn. iNext;iIntros "_".
-        iClear  "Hna Hcra Hφ Hct4 Hct1 Hct0 Hbank Hcont". clear.
+        iClear "Hcra Hφ Hct4 Hct1 Hct0 Hbank Hcont". clear.
         cbn. iApply wp_pure_step_later; auto.
-        iNext;iIntros "_".
-        iApply wp_value. auto. }
+        iNext;iIntros "_". iApply wp_value. auto. }
 
       (* a few assertions needed to execute the rest of the function *)
-      assert( is_Some (oa + 1)%ot) as [oai Hoai].
-      { eapply (addr_next_le oa oe). auto. }
+      apply eq_sym in Hoai.
       assert (Hoai': z_to_otype (oa + 1) = Some oai).
-      { rewrite -Hoai. unfold z_to_otype, finz.incr.
-        remember (Z.lt_dec (oa + 1)%Z ONum) as tmp1. rewrite -Heqtmp1.
-        destruct tmp1; simpl; auto.
-        all: remember (Z.le_dec 0%Z (oa + 1)%Z) as tmp2; try rewrite -Heqtmp2; destruct tmp2; simpl; auto. }
+      { rewrite -Hoai. solve_addr.  }
       
       assert (Hoaibound: isWithin oa oai ob oe = true).
       { assert (ob <= oai)%ot.
@@ -119,6 +131,8 @@ Section SV_Fresh_Key_Local_Block.
       
       iApply (wp_wand with "[-]"); [iApply "Hφ" | auto].
       iFrame.
-      auto.
+      iSplitL; auto.
+      iPureIntro.
+      solve_addr.
     Qed.   
 End SV_Fresh_Key_Local_Block.

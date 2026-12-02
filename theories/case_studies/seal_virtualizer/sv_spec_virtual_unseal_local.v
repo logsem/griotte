@@ -22,8 +22,7 @@ Section SV_Virtual_Unseal_Local_Block.
     (b + 1%nat)%a = Some addr_seal →
     withinBounds 0%ot hardwareOTypeThreshold om →
     withinBounds bp ep bp →
-    (  na_own cerise_nais ⊤
-     ∗ codefrag a (fun_virtual_unseal)
+    (  codefrag a (fun_virtual_unseal)
      ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
      ∗ ct1 ↦ᵣ -
@@ -35,11 +34,10 @@ Section SV_Virtual_Unseal_Local_Block.
      ∗ ca1 ↦ᵣ WSealed om (SCap RW Global bp ep bp) 
      ∗ cra ↦ᵣ ra
      ∗ cnull ↦ᵣ WInt 0
-     ∗ addr_seal ↦ₐ seal_virtualizer_unsealing_key om
+     ∗ addr_seal ↦ₐ WSealRange (true, true) Global om (om ^+ 1)%ot om
      ∗ bp ↦ₐ WInt ob 
      ∗ ▷ ((
-           na_own cerise_nais ⊤
-          ∗ codefrag a (fun_virtual_unseal)
+            codefrag a (fun_virtual_unseal)
           ∗ PC ↦ᵣ updatePcPerm ra
           ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
           ∗ ct1 ↦ᵣ -
@@ -48,7 +46,7 @@ Section SV_Virtual_Unseal_Local_Block.
           ∗ ct4 ↦ᵣ -
           ∗ ct5 ↦ᵣ -
           ∗ cra ↦ᵣ ra
-          ∗ addr_seal ↦ₐ seal_virtualizer_unsealing_key om
+          ∗ addr_seal ↦ₐ WSealRange (true, true) Global om (om ^+ 1)%ot om
           ∗ cnull ↦ᵣ WInt 0
           ∗ bp ↦ₐ WInt ob
           ∗ ca0 ↦ᵣ WCap RW Global (bp ^+ 1)%a ep bp
@@ -56,7 +54,7 @@ Section SV_Virtual_Unseal_Local_Block.
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }})%I.
     Proof.      
-      iIntros (Hba Hae Haddr_seal How Hbp) "(Hna & Hprog & HPC & Hcgp & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%w5 Hct5] & Hca0 & Hca1 & Hcra & Hcnull & Hseal & Hbp & Hφ)".
+      iIntros (Hba Hae Haddr_seal How Hbp) "(Hprog & HPC & Hcgp & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%w5 Hct5] & Hca0 & Hca1 & Hcra & Hcnull & Hseal & Hbp & Hφ)".
       (* Preliminary assertions *)
       codefrag_facts "Hprog".
       assert (Hbounds: SubBounds b e a (a ^+ fun_virtual_unseal_length)%a) by solve_addr.

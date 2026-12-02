@@ -16,7 +16,8 @@ Section SV_Virtual_Seal_Local_Block.
     .
 
   
-  Lemma virtual_seal_local_spec N b a e (offset:Z) aoff addr_seal b_m e_m oa ob oe size ra om φ :
+  Lemma virtual_seal_local_spec N E b a e (offset:Z) aoff addr_seal b_m e_m oa ob oe size ra om φ :
+    ↑N ⊆ E →
     (b <= a)%a →
     (fun_virtual_seal_length < offset)%Z →
     (a ^+ fun_virtual_seal_length <= e)%a →
@@ -24,7 +25,7 @@ Section SV_Virtual_Seal_Local_Block.
     (b + 1%nat)%a = Some addr_seal →
     (a + offset)%a = Some aoff →
     withinBounds 0%ot hardwareOTypeThreshold om →
-    (  na_own cerise_nais ⊤
+    (  na_own cerise_nais E
      ∗ na_inv cerise_nais N (malloc_inv aoff b_m e_m)
      ∗ codefrag a (fun_virtual_seal offset)
      ∗ PC ↦ᵣ WCap RWX Global b e a
@@ -39,9 +40,9 @@ Section SV_Virtual_Seal_Local_Block.
      ∗ ca1 ↦ᵣ WInt size
      ∗ cra ↦ᵣ ra
      ∗ cnull ↦ᵣ WInt 0
-     ∗ addr_seal ↦ₐ seal_virtualizer_unsealing_key om
+     ∗ addr_seal ↦ₐ WSealRange (true, true) Global om (om ^+ 1)%ot om
      ∗ ▷ ((
-           na_own cerise_nais ⊤
+           na_own cerise_nais E
           ∗ codefrag a (fun_virtual_seal offset)
           ∗ PC ↦ᵣ updatePcPerm ra
           ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
@@ -52,7 +53,7 @@ Section SV_Virtual_Seal_Local_Block.
           ∗ ct4 ↦ᵣ -
           ∗ ct5 ↦ᵣ -
           ∗ cra ↦ᵣ ra
-          ∗ addr_seal ↦ₐ seal_virtualizer_unsealing_key om
+          ∗ addr_seal ↦ₐ WSealRange (true, true) Global om (om ^+ 1)%ot om
           ∗ cnull ↦ᵣ WInt 0
           ∗ (∃ (bp ep: Addr),
               ⌜(bp ^+ size + 1)%a = Some ep⌝
@@ -63,7 +64,7 @@ Section SV_Virtual_Seal_Local_Block.
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }})%I.
     Proof.      
-      iIntros (Hba Hoff Hae1 Hae2 Haddr_seal Haoff How) "(Hna & #Hinv & Hprog & HPC & Hcgp & [%w0 Hct0] & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%w5 Hct5] & Hca0 & Hca1 & Hcra & Hcnull & Hbank & Hφ)".
+      iIntros (HNE Hba Hoff Hae1 Hae2 Haddr_seal Haoff How) "(Hna & #Hinv & Hprog & HPC & Hcgp & [%w0 Hct0] & [%w1 Hct1] & [%w2 Hct2] & [%w3 Hct3] & [%w4 Hct4] & [%w5 Hct5] & Hca0 & Hca1 & Hcra & Hcnull & Hbank & Hφ)".
       (* Preliminary assertions *)
       codefrag_facts "Hprog".
       assert (Hbounds: SubBounds b e a (a ^+ fun_virtual_seal_length)%a) by solve_addr.
@@ -76,8 +77,8 @@ Section SV_Virtual_Seal_Local_Block.
       (* Execute the macros *)
       unfold fun_virtual_seal.
       focus_block 1 "Hprog" as a_malloc Ha_malloc "Hcode" "Hcont".
-      iApply ((malloc_block_spec _ b a_malloc e (offset - 1))
-               with "[- $Hinv $Hna $Hcode $HPC $Hcgp $Hct1 $Hct0 $Hct2 $Hct3 $Hct4 $Hcnull]").
+      iApply ((malloc_block_spec _ _ b a_malloc e (offset - 1))
+               with "[- $Hinv $Hna $Hcode $HPC $Hcgp $Hct1 $Hct0 $Hct2 $Hct3 $Hct4 $Hcnull]"); auto.
       1-5: unfold fun_virtual_seal_length, malloc_length, malloc_subroutine_instrs in *;
       simpl in *; try solve_addr.
       { transitivity (Some (a_malloc ^+ 4)%a); solve_addr. }
@@ -111,18 +112,14 @@ Section SV_Virtual_Seal_Local_Block.
       inversion size_eq. subst size0. clear size_eq.
 
       (* extract the header from the allocated memory region *)
-      iAssert ([[bp,ep]]↦ₐ[[region_addrs_zeroes bp ep]] -∗ ((bp ↦ₐ WInt 0) ∗ [[(bp ^+ 1)%a,ep]]↦ₐ[[region_addrs_zeroes (bp ^+ 1)%a ep]]))%I as "Himp".
-      { iIntros "Hbp".
-        rewrite (_: region_addrs_zeroes bp ep = (WInt 0) :: (region_addrs_zeroes (bp ^+ 1)%a ep)).
-        - iApply region_pointsto_cons; solve_addr.
-        - rewrite (region_addrs_zeroes_split bp (bp ^+ 1)%a); simpl; try solve_addr.
-          etransitivity; [|etransitivity; [symmetry; apply cons_middle|apply app_nil_l] ].
-          etransitivity; [|symmetry; apply app_nil_l]. f_equal; auto.
-          unfold region_addrs_zeroes.
-          transitivity (replicate 1 (WInt 0)); auto. f_equal.
-          eapply proj2. apply finz_incr_iff_dist. solve_addr. }
-      iSpecialize ("Himp" with "bpregion").
-      iDestruct "Himp" as "(Hbp & Hregion)".
+      rewrite (region_addrs_zeroes_split bp (bp ^+ 1)%a).
+      2: { solve_addr. }
+      rewrite (_: region_addrs_zeroes bp (bp ^+ 1)%a = [WInt 0]).
+      2: { unfold region_addrs_zeroes. transitivity (replicate 1 (WInt 0)); auto.
+           f_equal. eapply proj2. apply finz_incr_iff_dist. solve_addr. }
+      iPoseProof (region_pointsto_cons with "bpregion") as "(Hbp & Hregion)".
+      { transitivity (Some (bp ^+ 1)%a); solve_addr. }
+      { solve_addr. }
       
       (* Manual STORE rule application *)
       iInstr_lookup "Hprog" as "Hi" "Hcont". wp_instr.

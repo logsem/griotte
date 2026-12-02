@@ -75,11 +75,12 @@ Section SimpleMalloc.
 
 
   (* We assume the allocator starts with the entire data section, but a starting offset could easily be added. *)
-  Lemma simple_malloc_subroutine_spec (wsize: Word) (cont: Word) N b a e b_m e_m w2 w3 w4 φ :
+  Lemma simple_malloc_subroutine_spec (wsize: Word) (cont: Word) N E b a e b_m e_m w2 w3 w4 φ :
+    ↑N ⊆ E →
     (b <= a)%a →
     (a ^+ length malloc_subroutine_instrs <= e)%a →
     (  na_inv cerise_nais N (malloc_inv a b_m e_m)
-     ∗ na_own cerise_nais ⊤
+     ∗ na_own cerise_nais E
      ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
      ∗ ct0 ↦ᵣ cont
@@ -88,7 +89,7 @@ Section SimpleMalloc.
      ∗ ct3 ↦ᵣ w3
      ∗ ct4 ↦ᵣ w4
      ∗ cnull ↦ᵣ WInt 0
-     ∗ ▷ (na_own cerise_nais ⊤
+     ∗ ▷ (na_own cerise_nais E
           ∗ ct0 ↦ᵣ cont
           ∗ ct2 ↦ᵣ WInt 0
           ∗ ct3 ↦ᵣ WInt 0
@@ -105,7 +106,7 @@ Section SimpleMalloc.
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }}%I.
   Proof.
-    iIntros (Hba Hae) "(#Hinv & Hna & HPC & Hcgp & Hr0 & Hr1 & Hr2 & Hr3 & Hr4 & Hcnull & Hφ)".
+    iIntros (HNE Hba Hae) "(#Hinv & Hna & HPC & Hcgp & Hr0 & Hr1 & Hr2 & Hr3 & Hr4 & Hcnull & Hφ)".
     iMod (na_inv_acc with "Hinv Hna") as "(>Hmalloc & Hna & Hinv_close)"; auto.
     rewrite /malloc_inv.
     iDestruct "Hmalloc" as (a_m) "(Hprog & Hmemptr & Hmem & %Hbounds)".

@@ -16,14 +16,15 @@ Section SV_Malloc_Block.
     .
 
   
-  Lemma malloc_block_spec N b a e (offset:Z) aoff anext b_m e_m wsize w0 w2 w3 w4 φ :
+  Lemma malloc_block_spec N E b a e (offset:Z) aoff anext b_m e_m wsize w0 w2 w3 w4 φ :
+    ↑N ⊆ E →
     (b <= a)%a →
     (0 < offset)%Z →
     (a ^+ (offset + (length malloc_subroutine_instrs)) <= e)%a →
     (a + offset)%a = Some aoff →
     (a + malloc_length)%a = Some anext →
     (  na_inv cerise_nais N (malloc_inv aoff b_m e_m)
-     ∗ na_own cerise_nais ⊤
+     ∗ na_own cerise_nais E
      ∗ codefrag a (malloc offset)
      ∗ PC ↦ᵣ WCap RWX Global b e a
      ∗ cgp ↦ᵣ WCap RW Global b_m e_m b_m
@@ -33,7 +34,7 @@ Section SV_Malloc_Block.
      ∗ ct3 ↦ᵣ w3
      ∗ ct4 ↦ᵣ w4
      ∗ cnull ↦ᵣ WInt 0%Z
-     ∗ ▷ ((na_own cerise_nais ⊤
+     ∗ ▷ ((na_own cerise_nais E
           ∗ codefrag a (malloc offset)
           ∗ (∃ (bp ep: Addr) size,
               ⌜(0 < size)%Z⌝
@@ -51,7 +52,7 @@ Section SV_Malloc_Block.
           -∗ WP Seq (Instr Executable) {{ φ }}))
     ⊢ WP Seq (Instr Executable) {{ λ v, φ v ∨ ⌜v = FailedV⌝ }}%I.
     Proof.      
-      iIntros (off_pos Hba Hae Haoff Hanext) "(#Hinv & Hna & Hprog & HPC & Hcgp & Hr1 & Hr0 & Hr2 & Hr3 & Hr4 & Hcnull & Hφ)".
+      iIntros (HNE off_pos Hba Hae Haoff Hanext) "(#Hinv & Hna & Hprog & HPC & Hcgp & Hr1 & Hr0 & Hr2 & Hr3 & Hr4 & Hcnull & Hφ)".
       rewrite /malloc /malloc_length /malloc_subroutine_instrs.
       (* Execute the macro *)
       codefrag_facts "Hprog".
@@ -59,7 +60,7 @@ Section SV_Malloc_Block.
       assert (SubBounds b e a (a ^+ (offset + (length malloc_subroutine_instrs)))%a) by solve_addr.
       iGo "Hprog".
       (* Execute bump malloc *)
-      iApply (simple_malloc_subroutine_spec with "[$Hinv $Hna $HPC $Hcgp $Hr0 $Hr1 $Hr2 $Hr3 $Hr4 $Hcnull Hφ Hprog]").
+      iApply (simple_malloc_subroutine_spec with "[$Hinv $Hna $HPC $Hcgp $Hr0 $Hr1 $Hr2 $Hr3 $Hr4 $Hcnull Hφ Hprog]"); auto.
       { transitivity a; solve_addr. }
       { solve_addr. }
       iModIntro.
