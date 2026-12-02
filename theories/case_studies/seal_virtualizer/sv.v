@@ -1,5 +1,6 @@
 From iris.algebra Require Import frac.
 From iris.proofmode Require Import proofmode.
+From griotte Require Import logrel.
 From griotte Require Import rules proofmode.
 From griotte Require Import fetch assert switcher malloc.
 
@@ -136,36 +137,73 @@ Section SV_Main.
      b_main + 2 : seal_virtualizer_virtual_seals_bank SV_B_OTYPE SV_E_OTYPE
    *)
 
+  Definition sv_main_code_partial : list Word :=
+    (fun_fresh_key) ++
+      (fun_virtual_seal (fun_virtual_seal_length + fun_virtual_unseal_length)) ++
+      (fun_virtual_unseal)
+  .
+
   Definition sv_main_code : list Word :=
     (fun_fresh_key) ++
       (fun_virtual_seal (fun_virtual_seal_length + fun_virtual_unseal_length)) ++
       (fun_virtual_unseal) ++
       malloc_subroutine_instrs
   .
+  
+  Definition sv_imports_length := 3.
 
-  Definition seal_virtualizer_unsealing_key (SV_MAIN_OTYPE : OType) :=
-    WSealRange (true, true) Global SV_MAIN_OTYPE (SV_MAIN_OTYPE^+1)%ot SV_MAIN_OTYPE.
+  Class sealVirtualizerLayout : Type :=
+    mksealVirtualizerLayout {
+        sv_pcc_b : Addr ; (* start of imports *)
+        sv_pcc_b' : Addr ; (* start of code *)
+        sv_pcc_malloc : Addr ; (* start of malloc subroutine *)
+        sv_pcc_e : Addr ; (* end of code *)
 
-  Definition seal_virtualizer_virtual_seals_bank (SV_B_OTYPE SV_E_OTYPE : OType) :=
-    WSealRange (true, true) Global SV_B_OTYPE SV_E_OTYPE SV_B_OTYPE.
+        sv_cgp_b : Addr ; (* start of data *)
+        sv_cgp_e : Addr ; (* end of data *)
+        sv_data_length : nat;
 
-  Definition sv_imports (b_switcher e_switcher a_cc_switcher : Addr)
-    (ot_switcher : OType) (SV_MAIN_OTYPE : OType) (SV_B_OTYPE SV_E_OTYPE : OType)
+        sv_main_otype : OType; (* main (hw) sealing type *)
+        sv_b_otype : OType; (* start of (virtual) sealing bank *)
+        sv_e_otype : OType; (* end of (virtual) sealing bank *)
+
+        sv_main_validity : withinBounds 0%ot hardwareOTypeThreshold sv_main_otype;
+        sv_bank_virtual : (hardwareOTypeThreshold < sv_b_otype)%ot;
+        sv_bank_wf : (sv_b_otype < sv_e_otype)%ot;
+        sv_data_wf : (sv_cgp_b < sv_cgp_e)%a;
+
+        sv_eq0 : (sv_pcc_b + sv_imports_length = Some sv_pcc_b')%a;
+        sv_eq1 : (sv_pcc_b' + length sv_main_code_partial = Some sv_pcc_malloc)%a;
+        sv_eq2 : (sv_pcc_malloc + length malloc_subroutine_instrs = Some sv_pcc_e)%a ;
+        sv_eq3 : (sv_cgp_b + sv_data_length = Some sv_cgp_e)%a ;
+
+
+        N_malloc : namespace;
+        N_sv : namespace;
+      }.
+
+  Definition seal_virtualizer_unsealing_key {svlayout : sealVirtualizerLayout} :=
+    WSealRange (true, true) Global sv_main_otype (sv_main_otype^+1)%ot sv_main_otype.
+
+  Definition seal_virtualizer_virtual_seals_bank {svlayout : sealVirtualizerLayout} sv_a_otype :=
+    WSealRange (true, true) Global sv_b_otype sv_e_otype sv_a_otype.
+
+  Definition sv_imports {swlayout : switcherLayout}  {svlayout : sealVirtualizerLayout} sv_a_otype
     : list Word :=
     [
-      WSentry XSRW_ Local b_switcher e_switcher a_cc_switcher;
-      (seal_virtualizer_unsealing_key SV_MAIN_OTYPE);
-      seal_virtualizer_virtual_seals_bank SV_B_OTYPE SV_E_OTYPE
+      WSentry XSRW_ Local b_switcher e_switcher a_switcher_call;
+      seal_virtualizer_unsealing_key;
+      seal_virtualizer_virtual_seals_bank sv_a_otype
     ].
+  
+  Definition sv_imports_init {swlayout : switcherLayout}  {svlayout : sealVirtualizerLayout}
+    : list Word := sv_imports sv_b_otype.
 
-  Definition sv_imports_length := length (sv_imports za za za za_ot za_ot za_ot za_ot).
 
-  (* We assume some initialization loaded allocation capability and the virtual seal bank in memory *)
-  Definition SIZE_MAP := 16.
-  Definition sv_data_length := Eval cbv in (SIZE_MAP + 1).
-  Definition sv_data (b_m: Addr) :=
-    (WCap RW Global b_m (b_m ^+ sv_data_length ^+ 1)%a (b_m ^+ 2)%a) :: (* Pointing at empty space for allocation *)
-      replicate SIZE_MAP (WInt 0).
+  (* We assume that at initialisation, cgp is stored a the beginning of memory *)
+  Definition sv_data {svlayout : sealVirtualizerLayout} :=
+    (WCap RW Global sv_cgp_b sv_cgp_e (sv_cgp_b ^+ 1)%a) :: (* Pointing at empty space for allocation *)
+      replicate (pred sv_data_length) (WInt 0).
 
   (* Meta information about fresh_key entry point *)
   Definition sv_fresh_key_nargs : nat := 0.
@@ -189,4 +227,30 @@ Section SV_Main.
       sv_exp_tbl_entry_virtual_unseal
     ].
 
+  
+  Definition sv_inv
+    {Σ:gFunctors}
+    {ceriseg:ceriseG Σ}
+    {sealsg: sealStoreG Σ}
+    {swlayout : switcherLayout}
+    {svLayout : sealVirtualizerLayout} : iProp Σ :=
+    na_inv cerise_nais N_sv 
+      (* code ownership and malloc invariants *)
+    ( codefrag sv_pcc_b' sv_main_code_partial
+      (* imports ownership and virtual seals bank invariants *)
+    ∗ ∃ sv_a_otype,
+      ⌜(sv_b_otype <= sv_a_otype)%ot ∧ (sv_a_otype <= sv_e_otype)%ot⌝
+    ∗ [[ sv_pcc_b , sv_pcc_b' ]] ↦ₐ [[ sv_imports sv_a_otype ]]
+    ∗ [∗ list] o ∈ (finz.seq_between sv_a_otype sv_e_otype), (can_alloc_pred o)
+    ).
+  
+  Definition sv_malloc_inv
+    {Σ:gFunctors}
+    {ceriseg:ceriseG Σ}
+    {sealsg: sealStoreG Σ}
+    {swlayout : switcherLayout}
+    {svLayout : sealVirtualizerLayout} : iProp Σ :=
+    na_inv cerise_nais N_malloc (malloc_inv sv_pcc_malloc sv_cgp_b sv_cgp_e)
+  .
+  
 End SV_Main.
